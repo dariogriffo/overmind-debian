@@ -1,0 +1,27 @@
+Source: overmind
+Section: devel
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), wget, ca-certificates
+Standards-Version: 4.6.2
+Homepage: https://github.com/DarthSim/overmind
+Rules-Requires-Root: no
+
+Package: overmind
+Architecture: amd64 arm64 i386 armhf
+Depends: ${misc:Depends}, tmux
+Description: Procfile-based process manager built on tmux
+ Overmind runs the processes listed in a Procfile (the format used by
+ Heroku and foreman) inside a tmux session, so all of them start in one
+ terminal with prefixed, colored output, and you can still attach to any
+ single process with overmind connect <name> to interact with it.
+ .
+ Processes can be restarted, stopped or killed individually without
+ restarting the others (overmind restart web), allowed to exit without
+ stopping the rest (OVERMIND_CAN_DIE), or restarted automatically. Overmind
+ reads .env files and an .overmind.env, sets PORT for each process, and can
+ run one-off commands with the same environment (overmind run).
+ .
+ Output is captured through tmux control mode, so it is not clipped or
+ delayed and colors are kept. tmux is required and pulled in as a
+ dependency. Installs /usr/bin/overmind.

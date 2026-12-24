@@ -1,0 +1,6 @@
+overmind (FULL_VERSION) stable; urgency=low
+
+  * Upstream release, repackaged from DarthSim/overmind's Linux binaries.
+
+  The upstream release history lives at
+  https://github.com/DarthSim/overmind/releases

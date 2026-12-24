@@ -1,0 +1,49 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+overmind_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Upstream tags carry a "v" prefix (e.g. v2.5.1); each Linux asset is the bare
+# binary gzipped as overmind-v<ver>-linux-<amd64|arm64|386|arm>.gz, with a
+# <asset>.sha256sum holding only the hex digest. They are static Go builds
+# (CGO_ENABLED=0, GOARM=7 hardfloat for arm), prebuilt rather than compiled
+# from the orig tarball, like the Docker path.
+override_dh_auto_build:
+	@set -e; arch="$(DEB_HOST_ARCH)"; \
+	case "$$arch" in \
+		amd64) upstream_arch=amd64 ;; \
+		arm64) upstream_arch=arm64 ;; \
+		i386) upstream_arch=386 ;; \
+		armhf) upstream_arch=arm ;; \
+		*) echo "Unsupported architecture: $$arch"; exit 1 ;; \
+	esac; \
+	ASSET="overmind-v$(overmind_VERSION)-linux-$$upstream_arch.gz"; \
+	URL="https://github.com/DarthSim/overmind/releases/download/v$(overmind_VERSION)"; \
+	echo "Downloading $$ASSET..."; \
+	rm -rf upstream-bin; mkdir -p upstream-bin; \
+	wget -q -O "upstream-bin/$$ASSET" "$$URL/$$ASSET"; \
+	sum=$$(wget -q -O - "$$URL/$$ASSET.sha256sum"); \
+	printf '%s  %s\n' "$$sum" "$$ASSET" | (cd upstream-bin && sha256sum -c --quiet -); \
+	gunzip -c "upstream-bin/$$ASSET" > upstream-bin/overmind; \
+	rm -f "upstream-bin/$$ASSET"; \
+	chmod +x upstream-bin/overmind
+
+override_dh_auto_install:
+	install -D -m 755 upstream-bin/overmind debian/overmind/usr/bin/overmind
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	rm -rf upstream-bin
+
+# Keep upstream's bytes: the Go binary is already stripped (-s -w), and
+# dh_dwz aborts on Go binaries (it is static, so no shlibs either).
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:
